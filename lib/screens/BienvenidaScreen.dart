@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:pelilex/main.dart';
 import 'package:pelilex/screens/RegisterScreen.dart';
 import 'package:pelilex/navigations/DrawerNavigator.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class BienvenidaScreen extends StatelessWidget {
   const BienvenidaScreen({super.key});
@@ -47,16 +49,12 @@ class BienvenidaScreen extends StatelessWidget {
             const SizedBox(height: 20),
             password(),
             const SizedBox(height: 20),
-            // Botón Iniciar sesión → va a DrawerNavigation (Peliculas)
             SizedBox(
               width: double.infinity,
               height: 55,
               child: FilledButton.icon(
                 onPressed: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (context) => const DrawerNavigation()),
-                  );
+                  login(context, correoLogin, passwordLogin);
                 },
                 style: FilledButton.styleFrom(
                   backgroundColor: Colors.red[700],
@@ -91,8 +89,12 @@ class BienvenidaScreen extends StatelessWidget {
   }
 }
 
+TextEditingController correoLogin = TextEditingController();
+TextEditingController passwordLogin = TextEditingController();
+
 Widget usuario() {
   return TextField(
+    controller: correoLogin,
     style: const TextStyle(fontSize: 18, color: Colors.white),
     keyboardType: TextInputType.emailAddress,
     decoration: InputDecoration(
@@ -115,6 +117,7 @@ Widget usuario() {
 
 Widget password() {
   return TextField(
+    controller: passwordLogin,
     obscureText: true,
     style: const TextStyle(fontSize: 18, color: Colors.white),
     decoration: InputDecoration(
@@ -133,4 +136,19 @@ Widget password() {
       labelStyle: const TextStyle(color: Colors.white, fontSize: 15),
     ),
   );
+}
+
+Future<void> login(context, correo, contrasenia) async {
+  try {
+    final AuthResponse res = await supabase.auth.signInWithPassword(
+      email: correo.text,
+      password: contrasenia.text,
+    );
+    final Session? session = res.session;
+    final User? user = res.user;
+
+    Navigator.pushNamed(context, '/drawer');
+  } catch (e) {
+    print(e);
+  }
 }

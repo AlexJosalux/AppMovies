@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:pelilex/navigations/DrawerNavigator.dart';
+import 'package:pelilex/main.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class RegisterScreen extends StatelessWidget {
   const RegisterScreen({super.key});
@@ -46,10 +47,7 @@ class RegisterScreen extends StatelessWidget {
                 height: 55,
                 child: FilledButton.icon(
                   onPressed: () {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(builder: (context) => const DrawerNavigation()),
-                    );
+                    registro(context);
                   },
                   style: FilledButton.styleFrom(
                     backgroundColor: Colors.red[700],
@@ -83,8 +81,14 @@ class RegisterScreen extends StatelessWidget {
   }
 }
 
+TextEditingController nikController = TextEditingController();
+TextEditingController correoController = TextEditingController();
+final TextEditingController anioController = TextEditingController();
+TextEditingController passwordController = TextEditingController();
+
 Widget nik() {
   return TextField(
+    controller: nikController,
     style: const TextStyle(fontSize: 18, color: Colors.white),
     decoration: InputDecoration(
       filled: true,
@@ -106,6 +110,7 @@ Widget nik() {
 
 Widget correo() {
   return TextField(
+    controller: correoController,
     style: const TextStyle(fontSize: 18, color: Colors.white),
     keyboardType: TextInputType.emailAddress,
     decoration: InputDecoration(
@@ -125,8 +130,6 @@ Widget correo() {
     ),
   );
 }
-
-final TextEditingController anioController = TextEditingController();
 
 Widget edad(BuildContext context) {
   return TextField(
@@ -180,6 +183,7 @@ Widget edad(BuildContext context) {
 
 Widget password() {
   return TextField(
+    controller: passwordController,
     obscureText: true,
     style: const TextStyle(fontSize: 18, color: Colors.white),
     decoration: InputDecoration(
@@ -198,4 +202,35 @@ Widget password() {
       labelStyle: const TextStyle(color: Colors.white54),
     ),
   );
+}
+
+Future<void> registro(context) async {
+  try {
+    final AuthResponse res = await supabase.auth.signUp(
+      email: correoController.text,
+      password: passwordController.text,
+    );
+    final Session? session = res.session;
+    final User? user = res.user;
+
+    if (user != null) {
+      // Guardar datos adicionales en tabla 'usuarios'
+      await supabase.from('usuarios').insert({
+        'id': user.id,
+        'nick': nikController.text,
+        'correo': correoController.text,
+        'fecha_nacimiento': anioController.text,
+      });
+
+      // Redirigir a Login después de registrarse
+      Navigator.pushNamed(context, '/');
+    }
+  } catch (e) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text("Error: ${e.toString()}"),
+        backgroundColor: Colors.red,
+      ),
+    );
+  }
 }

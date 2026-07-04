@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pelilex/screens/Reproductorscreen.dart';
 
 class DetallesScreen extends StatelessWidget {
   final Map pelicula;
@@ -55,7 +56,10 @@ class DetallesScreen extends StatelessWidget {
                     height: 50,
                     child: ElevatedButton.icon(
                       onPressed: () {
-                        // Ver trailer
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => const Reproductorscreen()),
+                        );
                       },
                       icon: const Icon(Icons.play_arrow),
                       label: const Text('Ver Trailer'),
@@ -71,6 +75,10 @@ class DetallesScreen extends StatelessWidget {
                     height: 50,
                     child: ElevatedButton.icon(
                       onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => const Reproductorscreen()),
+                        );
                       },
                       icon: const Icon(Icons.movie),
                       label: const Text('Ver Pelicula'),
