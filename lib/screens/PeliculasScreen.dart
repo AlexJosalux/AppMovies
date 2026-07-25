@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:pelilex/main.dart';
 import 'package:pelilex/screens/DetallesScreen.dart';
+import 'package:pelilex/screens/PerfilScreen.dart';
 
 class PeliculasScreen extends StatefulWidget {
   const PeliculasScreen({super.key});
@@ -14,15 +16,45 @@ class _PeliculasScreenState extends State<PeliculasScreen> {
   List todasLasPeliculas = [];
   List peliculasFiltradas = [];
   bool cargado = false;
+  
+  String? _fotoUrl;
+  String? _nickUsuario;
+
+  @override
+  void initState() {
+    super.initState();
+    cargarPeliculas();
+    _cargarFotoPerfil();
+  }
+
+  Future<void> _cargarFotoPerfil() async {
+    final user = supabase.auth.currentUser;
+    if (user == null) return;
+
+    try {
+      final response = await supabase
+          .from('usuarios')
+          .select('foto, nick')
+          .eq('id', user.id)
+          .maybeSingle();
+
+      if (response != null && mounted) {
+        setState(() {
+          _fotoUrl = response['foto'] as String?;
+          _nickUsuario = response['nick'] as String?;
+        });
+      }
+    } catch (e) {
+      print('Error al cargar foto: $e');
+    }
+  }
 
   Future<void> cargarPeliculas() async {
-    String jsonString = await DefaultAssetBundle.of(context)
-        .loadString("assets/data/peliculas3.json");
-    
+    String jsonString = await DefaultAssetBundle.of(context).loadString("assets/data/peliculas3.json");
     final decoded = json.decode(jsonString);
-    todasLasPeliculas = decoded['peliculas'] ?? [];
-    peliculasFiltradas = todasLasPeliculas;
     setState(() {
+      todasLasPeliculas = decoded['peliculas'] ?? [];
+      peliculasFiltradas = todasLasPeliculas;
       cargado = true;
     });
   }
@@ -31,9 +63,7 @@ class _PeliculasScreenState extends State<PeliculasScreen> {
     Set<String> categorias = {'Todas'};
     for (var pelicula in todasLasPeliculas) {
       List generos = pelicula['genero'] ?? [];
-      for (var genero in generos) {
-        categorias.add(genero.toString());
-      }
+      for (var genero in generos) categorias.add(genero.toString());
     }
     return categorias;
   }
@@ -52,27 +82,14 @@ class _PeliculasScreenState extends State<PeliculasScreen> {
     });
   }
 
-  void perfil(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF2B2B2B),
-        title: const Text("Perfil"),
-        content: const Text("Datos del usuario para actualizar"),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Cerrar"),
-          ),
-        ],
-      ),
+  Future<void> _irAPerfil() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const PerfilScreen()),
     );
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    cargarPeliculas();
+    if (mounted) {
+      _cargarFotoPerfil();
+    }
   }
 
   @override
@@ -83,18 +100,42 @@ class _PeliculasScreenState extends State<PeliculasScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: const Text(
-          "PELILEX",
-          style: TextStyle(
-            color: Colors.red,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 2,
-          ),
+          "PELILEX PREMIUM",
+          style: TextStyle(color: Color.fromARGB(255, 244, 231, 54), fontWeight: FontWeight.bold, letterSpacing: 2),
         ),
         actions: [
-          IconButton(
-            onPressed: () => perfil(context),
-            icon: const Icon(Icons.account_box),
-            iconSize: 40,
+          Padding(
+            padding: const EdgeInsets.only(right: 16.0),
+            child: GestureDetector(
+              onTap: _irAPerfil,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_nickUsuario != null && _nickUsuario!.isNotEmpty)
+                    Text(
+                      _nickUsuario!,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  if (_nickUsuario != null && _nickUsuario!.isNotEmpty)
+                    const SizedBox(width: 8),
+                  // Foto de perfil
+                  CircleAvatar(
+                    radius: 18,
+                    backgroundColor: const Color.fromARGB(255, 1, 35, 255),
+                    backgroundImage: (_fotoUrl != null && _fotoUrl!.isNotEmpty)
+                        ? NetworkImage(_fotoUrl!)
+                        : null,
+                    child: (_fotoUrl == null || _fotoUrl!.isEmpty)
+                        ? const Icon(Icons.person, color: Colors.white, size: 20)
+                        : null,
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
@@ -104,8 +145,8 @@ class _PeliculasScreenState extends State<PeliculasScreen> {
           const Padding(
             padding: EdgeInsets.only(left: 20.0, bottom: 10.0, top: 10.0),
             child: Text(
-              "Películas en Tendencia",
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              "Categorías",
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
             ),
           ),
           if (cargado)
@@ -115,20 +156,18 @@ class _PeliculasScreenState extends State<PeliculasScreen> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 15),
                 children: obtenerCategorias().map((categoria) {
+                  final esSeleccionada = categoriaSeleccionada == categoria;
                   return Padding(
                     padding: const EdgeInsets.only(right: 8.0),
                     child: FilterChip(
                       label: Text(categoria),
-                      selected: categoriaSeleccionada == categoria,
-                      onSelected: (selected) {
-                        filtrarPeliculas(categoria);
-                      },
+                      selected: esSeleccionada,
+                      onSelected: (_) => filtrarPeliculas(categoria),
                       backgroundColor: const Color(0xFF2B2B2B),
-                      selectedColor: Colors.red,
+                      selectedColor: const Color.fromARGB(255, 43, 0, 255),
                       labelStyle: TextStyle(
-                        color: categoriaSeleccionada == categoria
-                            ? Colors.white
-                            : Colors.white70,
+                        color: esSeleccionada ? Colors.white : Colors.white70,
+                        fontWeight: esSeleccionada ? FontWeight.bold : FontWeight.normal,
                       ),
                       side: BorderSide.none,
                     ),
@@ -144,10 +183,7 @@ class _PeliculasScreenState extends State<PeliculasScreen> {
   }
 
   Widget listaPeliculas() {
-    if (!cargado) {
-      return const Center(child: CircularProgressIndicator(color: Colors.red));
-    }
-
+    if (!cargado) return const Center(child: CircularProgressIndicator(color: Colors.red));
     if (peliculasFiltradas.isEmpty) {
       return const Center(
         child: Text(
@@ -156,20 +192,15 @@ class _PeliculasScreenState extends State<PeliculasScreen> {
         ),
       );
     }
-
     return ListView.builder(
       itemCount: peliculasFiltradas.length,
       itemBuilder: (context, index) {
         final item = peliculasFiltradas[index];
         return GestureDetector(
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => DetallesScreen(pelicula: item),
-              ),
-            );
-          },
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => DetallesScreen(pelicula: item)),
+          ),
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             decoration: BoxDecoration(
@@ -195,14 +226,12 @@ class _PeliculasScreenState extends State<PeliculasScreen> {
                     width: 110,
                     height: 150,
                     fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        width: 110,
-                        height: 150,
-                        color: Colors.grey[800],
-                        child: const Icon(Icons.movie, size: 40, color: Colors.white54),
-                      );
-                    },
+                    errorBuilder: (_, __, ___) => Container(
+                      width: 110,
+                      height: 150,
+                      color: Colors.grey[800],
+                      child: const Icon(Icons.movie, size: 40, color: Colors.white54),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 15),
@@ -230,7 +259,10 @@ class _PeliculasScreenState extends State<PeliculasScreen> {
                         children: [
                           const Icon(Icons.star, color: Colors.amber, size: 16),
                           const SizedBox(width: 5),
-                          Text("${item['valoracion'] ?? 'N/A'}"),
+                          Text(
+                            "${item['valoracion'] ?? 'N/A'}",
+                            style: const TextStyle(color: Colors.white),
+                          ),
                           const SizedBox(width: 15),
                           Text(
                             "${item['anio'] ?? ''}",
@@ -241,7 +273,6 @@ class _PeliculasScreenState extends State<PeliculasScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 10),
               ],
             ),
           ),

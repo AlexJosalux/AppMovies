@@ -56,7 +56,7 @@ class _DrawerNavigationState extends State<DrawerNavigation> {
             DrawerHeader(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Colors.red, Colors.redAccent],
+                  colors: [Color.fromARGB(210, 51, 0, 255), Color.fromARGB(255, 82, 105, 255)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -130,7 +130,7 @@ class _DrawerNavigationState extends State<DrawerNavigation> {
         currentIndex: indicePestana,
         onTap: (valor) => setState(() => indicePestana = valor),
         type: BottomNavigationBarType.fixed,
-        selectedItemColor: Colors.red,
+        selectedItemColor: const Color.fromARGB(255, 67, 54, 244),
         unselectedItemColor: Colors.grey,
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.movie), label: 'Películas'),
